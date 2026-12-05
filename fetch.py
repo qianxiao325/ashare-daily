@@ -51,11 +51,9 @@ def zt_pool(date):
             {"ut": UT, "dpt": "wz.ztzt", "Pageindex": 0, "pagesize": 300,
              "sort": "lbc:desc", "date": date})
     if not js or not js.get("data"):
-        return None, None
+        return None, None, None
     d = js["data"]
-    if str(d.get("qdate")) != date:
-        return None, 0
-    return d.get("pool") or [], d.get("tc")
+    return d.get("pool") or [], d.get("tc"), str(d.get("qdate") or "")
 
 
 def yi(v):
@@ -111,12 +109,15 @@ def build(date, idx, bd, pool, tc):
 
 
 def main():
-    date = os.environ.get("DATE") or datetime.datetime.now(BJ).strftime("%Y%m%d")
-    pool, tc = zt_pool(date)
+    req = os.environ.get("DATE") or datetime.datetime.now(BJ).strftime("%Y%m%d")
+    pool, tc, qdate = zt_pool(req)
+    date = qdate or req          # 用真实数据日期，周末自动回落最近交易日
     md = build(date, indices(), boards(), pool, tc)
     os.makedirs("out", exist_ok=True)
     open(os.path.join("out", date + ".md"), "w", encoding="utf-8").write(md)
     print(md)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(md + "\n")
 
 
 if __name__ == "__main__":
